@@ -1,0 +1,2565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="JARVIS AI — Advanced voice assistant by Amar Gupta" />
+  <meta name="theme-color" content="#0a1628" />
+  <title>JARVIS AI | Amar Gupta</title>
+  <!--
+    ═══════════════════════════════════════════════════════════════════
+    JARVIS AI — Everything in this ONE file (index.html only)
+    Owner: Amar Gupta | Addresses you as "Sir"
+    ═══════════════════════════════════════════════════════════════════
+    SETUP: CONFIG below → Gemini API key | Android: build mobile/ folder
+    Start → Home screen | Wake word once → conversation mode (no repeat)
+  -->
+  <style>
+    /* ─── CSS Variables (themes) ─── */
+    :root {
+      --bg-deep: #030810;
+      --bg-panel: rgba(8, 24, 48, 0.55);
+      --glass: rgba(12, 40, 72, 0.35);
+      --glass-border: rgba(0, 212, 255, 0.25);
+      --accent: #00d4ff;
+      --accent-dim: #0099bb;
+      --accent-glow: rgba(0, 212, 255, 0.45);
+      --secondary: #7b2fff;
+      --text: #e8f4ff;
+      --text-dim: #8ab4d4;
+      --danger: #ff4466;
+      --success: #00ff88;
+      --warning: #ffaa00;
+      --font-display: "Segoe UI", system-ui, sans-serif;
+      --font-mono: "Cascadia Code", "Consolas", monospace;
+      --radius: 12px;
+      --transition: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      --hud-line: 1px solid var(--glass-border);
+      --orb-size: min(42vw, 320px);
+    }
+
+    [data-theme="matrix"] {
+      --bg-deep: #020a04;
+      --accent: #00ff41;
+      --accent-glow: rgba(0, 255, 65, 0.4);
+      --secondary: #003311;
+    }
+
+    [data-theme="crimson"] {
+      --bg-deep: #0a0204;
+      --accent: #ff3355;
+      --accent-glow: rgba(255, 51, 85, 0.4);
+      --secondary: #aa1133;
+    }
+
+    [data-theme="gold"] {
+      --bg-deep: #0a0802;
+      --accent: #ffd700;
+      --accent-glow: rgba(255, 215, 0, 0.35);
+      --secondary: #b8860b;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-display);
+      background: var(--bg-deep);
+      color: var(--text);
+    }
+
+    /* Scanline overlay (cinematic) */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.03) 2px,
+        rgba(0, 0, 0, 0.03) 4px
+      );
+      pointer-events: none;
+      z-index: 9998;
+    }
+
+    /* Grid background */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+
+    .bg-glow {
+      position: fixed;
+      width: 80vmax;
+      height: 80vmax;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 65%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      opacity: 0.15;
+      pointer-events: none;
+      animation: pulse-glow 4s ease-in-out infinite;
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { opacity: 0.12; transform: translate(-50%, -50%) scale(1); }
+      50% { opacity: 0.22; transform: translate(-50%, -50%) scale(1.05); }
+    }
+
+    /* ─── Layout ─── */
+    .app {
+      display: grid;
+      grid-template-columns: 260px 1fr 280px;
+      grid-template-rows: 56px 1fr 72px;
+      height: 100%;
+      position: relative;
+      z-index: 1;
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: 48px 1fr auto 64px;
+      }
+      .sidebar, .right-panel { display: none; }
+      .sidebar.mobile-open, .right-panel.mobile-open {
+        display: flex;
+        position: fixed;
+        top: 48px;
+        bottom: 64px;
+        z-index: 100;
+        width: min(280px, 85vw);
+      }
+      .sidebar.mobile-open { left: 0; }
+      .right-panel.mobile-open { right: 0; }
+    }
+
+    /* ─── Header HUD ─── */
+    .header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1rem;
+      border-bottom: var(--hud-line);
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-ring {
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      position: relative;
+      animation: spin-slow 12s linear infinite;
+    }
+
+    .logo-ring::after {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1px solid var(--secondary);
+      border-radius: 50%;
+    }
+
+    @keyframes spin-slow { to { transform: rotate(360deg); } }
+
+    .logo h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .logo span { color: var(--accent); font-weight: 300; font-size: 0.75rem; display: block; letter-spacing: 0.1em; }
+
+    .status-bar {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      padding: 0.25rem 0.6rem;
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-dim);
+    }
+
+    .status-dot.online { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .status-dot.listening { background: var(--accent); animation: blink 1s infinite; }
+    .status-dot.speaking { background: var(--warning); animation: blink 0.5s infinite; }
+    .status-dot.error { background: var(--danger); }
+
+    @keyframes blink { 50% { opacity: 0.4; } }
+
+    .header-actions { display: flex; gap: 0.5rem; }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      color: var(--accent);
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+      font-size: 1rem;
+    }
+
+    .icon-btn:hover {
+      background: rgba(0, 212, 255, 0.15);
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+
+    /* ─── Sidebar ─── */
+    .sidebar {
+      grid-row: 2;
+      border-right: var(--hud-line);
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      padding: 1rem;
+      gap: 0.75rem;
+      overflow-y: auto;
+    }
+
+    .panel-title {
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.25rem;
+    }
+
+    .cmd-history {
+      flex: 1;
+      overflow-y: auto;
+      font-size: 0.8rem;
+      font-family: var(--font-mono);
+    }
+
+    .cmd-history li {
+      list-style: none;
+      padding: 0.4rem 0.5rem;
+      border-left: 2px solid transparent;
+      margin-bottom: 0.25rem;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .cmd-history li:hover {
+      border-left-color: var(--accent);
+      color: var(--text);
+      background: rgba(0, 212, 255, 0.05);
+    }
+
+    .memory-snippet {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      padding: 0.5rem;
+      border: 1px dashed var(--glass-border);
+      border-radius: var(--radius);
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    /* ─── Main center ─── */
+    .main {
+      grid-row: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 1rem;
+      min-height: 0;
+    }
+
+    .orb-container {
+      position: relative;
+      width: var(--orb-size);
+      height: var(--orb-size);
+      flex-shrink: 0;
+    }
+
+    #particleCanvas, #waveCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+    }
+
+    .orb-core {
+      position: absolute;
+      inset: 15%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.2), var(--accent) 40%, transparent 70%);
+      border: 2px solid var(--accent);
+      box-shadow:
+        0 0 40px var(--accent-glow),
+        inset 0 0 30px rgba(0, 212, 255, 0.2);
+      transition: var(--transition);
+    }
+
+    .orb-core.speaking {
+      animation: orb-speak 0.8s ease-in-out infinite;
+      box-shadow: 0 0 60px var(--accent-glow), 0 0 100px var(--secondary);
+    }
+
+    .orb-core.listening {
+      animation: orb-listen 2s ease-in-out infinite;
+    }
+
+    @keyframes orb-speak {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    @keyframes orb-listen {
+      0%, 100% { border-color: var(--accent); }
+      50% { border-color: var(--secondary); }
+    }
+
+    .orb-rings {
+      position: absolute;
+      inset: -8%;
+      border: 1px solid var(--glass-border);
+      border-radius: 50%;
+      animation: ring-expand 3s ease-out infinite;
+      pointer-events: none;
+    }
+
+    .orb-rings:nth-child(2) { animation-delay: 1s; }
+    .orb-rings:nth-child(3) { animation-delay: 2s; }
+
+    @keyframes ring-expand {
+      0% { transform: scale(0.85); opacity: 0.8; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+
+    .ai-name-display {
+      margin-top: 1rem;
+      font-size: 1.5rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--accent);
+      text-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .state-label {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      letter-spacing: 0.2em;
+      margin-top: 0.25rem;
+    }
+
+    /* Transcript / typing area */
+    .transcript-box {
+      width: min(600px, 95%);
+      margin-top: 1.5rem;
+      padding: 1rem 1.25rem;
+      background: var(--glass);
+      border: var(--hud-line);
+      border-radius: var(--radius);
+      backdrop-filter: blur(12px);
+      min-height: 80px;
+      max-height: 140px;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .transcript-box::before,
+    .transcript-box::after {
+      content: "";
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-color: var(--accent);
+      border-style: solid;
+    }
+
+    .transcript-box::before {
+      top: -1px; left: -1px;
+      border-width: 2px 0 0 2px;
+    }
+
+    .transcript-box::after {
+      bottom: -1px; right: -1px;
+      border-width: 0 2px 2px 0;
+    }
+
+    #transcriptText {
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+  .typing-cursor::after {
+      content: "▋";
+      animation: cursor-blink 0.8s step-end infinite;
+      color: var(--accent);
+    }
+
+    @keyframes cursor-blink { 50% { opacity: 0; } }
+
+    /* Command input panel */
+    .command-panel {
+      width: min(600px, 95%);
+      margin-top: 1rem;
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .command-panel input {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .command-panel input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .btn-primary {
+      padding: 0.75rem 1.25rem;
+      background: linear-gradient(135deg, var(--accent-dim), var(--accent));
+      border: none;
+      border-radius: var(--radius);
+      color: #001018;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: var(--transition);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 20px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* ─── Right panel ─── */
+    .right-panel {
+      grid-row: 2;
+      border-left: var(--hud-line);
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      overflow-y: auto;
+    }
+
+    .notif-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .notif-item {
+      padding: 0.6rem;
+      margin-bottom: 0.5rem;
+      border-left: 3px solid var(--accent);
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      font-size: 0.8rem;
+      animation: slide-in 0.4s ease;
+    }
+
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateX(12px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .quick-btn {
+      padding: 0.5rem;
+      font-size: 0.7rem;
+      background: rgba(0, 212, 255, 0.08);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .quick-btn:hover { background: rgba(0, 212, 255, 0.2); }
+
+    /* ─── Footer ─── */
+    .footer {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1rem;
+      border-top: var(--hud-line);
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+    }
+
+  .mic-viz {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 32px;
+    }
+
+    .mic-bar {
+      width: 4px;
+      background: var(--accent);
+      border-radius: 2px;
+      height: 4px;
+      transition: height 0.05s ease;
+    }
+
+    .footer-info {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+    }
+
+    /* ─── Modals ─── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: var(--transition);
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal {
+      width: min(520px, 92vw);
+      max-height: 85vh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: 0 0 40px var(--accent-glow);
+      transform: scale(0.95);
+      transition: var(--transition);
+    }
+
+    .modal-overlay.active .modal { transform: scale(1); }
+
+    .modal h2 {
+      font-size: 1rem;
+      letter-spacing: 0.15em;
+      margin-bottom: 1rem;
+      color: var(--accent);
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      margin-bottom: 0.35rem;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 0.6rem;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .form-group textarea { min-height: 60px; resize: vertical; }
+
+    .form-hint {
+      font-size: 0.65rem;
+      color: var(--warning);
+      margin-top: 0.25rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: flex-end;
+      margin-top: 1rem;
+    }
+
+    .btn-ghost {
+      padding: 0.6rem 1rem;
+      background: transparent;
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* Toast notifications */
+    .toast-container {
+      position: fixed;
+      top: 64px;
+      right: 1rem;
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+
+    .toast {
+      padding: 0.75rem 1rem;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(12px);
+      font-size: 0.85rem;
+      max-width: 320px;
+      animation: toast-in 0.4s ease;
+      pointer-events: auto;
+      border-left: 3px solid var(--accent);
+    }
+
+    .toast.error { border-left-color: var(--danger); }
+    .toast.success { border-left-color: var(--success); }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Loading overlay */
+    .loader-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-deep);
+      z-index: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.6s ease, visibility 0.6s;
+    }
+
+    .loader-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-ring {
+      width: 64px;
+      height: 64px;
+      border: 3px solid var(--glass-border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loader-text {
+      margin-top: 1rem;
+      letter-spacing: 0.3em;
+      font-size: 0.8rem;
+      color: var(--accent);
+    }
+
+    /* Offline banner */
+    .offline-banner {
+      position: fixed;
+      top: 48px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120%);
+      background: var(--danger);
+      color: #fff;
+      padding: 0.4rem 1rem;
+      border-radius: 0 0 8px 8px;
+      font-size: 0.75rem;
+      z-index: 150;
+      transition: transform 0.4s ease;
+    }
+
+    .offline-banner.visible { transform: translateX(-50%) translateY(0); }
+
+    /* Glowing border frame */
+    .hud-frame {
+      position: fixed;
+      inset: 8px;
+      border: 1px solid transparent;
+      border-image: linear-gradient(135deg, var(--accent), transparent, var(--secondary)) 1;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.4;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      border: 0;
+    }
+
+    /* ─── Mobile / Android views ─── */
+    .view-panel { display: none; min-height: 0; }
+    .view-panel.active { display: contents; }
+    .view-home {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      overflow-y: auto;
+      padding: 1rem;
+      padding-bottom: 5rem;
+    }
+    .view-home.active { display: block; }
+    .view-controls {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      overflow-y: auto;
+      padding: 1rem 1rem 5rem;
+      display: none;
+    }
+    .view-controls.active { display: block; }
+    .home-greeting {
+      font-size: 1.25rem;
+      color: var(--accent);
+      margin-bottom: 0.25rem;
+    }
+    .home-sub { font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1rem; }
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 0.6rem;
+    }
+    .home-tile {
+      padding: 0.85rem 0.5rem;
+      text-align: center;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      font-size: 0.7rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .home-tile span { display: block; font-size: 1.35rem; margin-bottom: 0.25rem; }
+    .home-tile:hover, .home-tile:active {
+      border-color: var(--accent);
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+    .conv-badge {
+      display: inline-block;
+      font-size: 0.65rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 12px;
+      background: rgba(0, 255, 136, 0.15);
+      color: var(--success);
+      border: 1px solid var(--success);
+      margin-left: 0.5rem;
+    }
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 120;
+      height: 58px;
+      background: rgba(3, 8, 16, 0.92);
+      border-top: var(--hud-line);
+      backdrop-filter: blur(16px);
+      justify-content: space-around;
+      align-items: center;
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+    .bottom-nav button {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 0.65rem;
+      padding: 0.35rem;
+      cursor: pointer;
+    }
+    .bottom-nav button.active { color: var(--accent); }
+    .bottom-nav button em {
+      display: block;
+      font-style: normal;
+      font-size: 1.2rem;
+      margin-bottom: 2px;
+    }
+    @media (max-width: 900px) {
+      .bottom-nav { display: flex; }
+      .app { grid-template-rows: 48px 1fr 56px; padding-bottom: 58px; }
+      .footer { bottom: 58px; position: relative; }
+      .view-assistant-wrap { display: none; grid-column: 1 / -1; grid-row: 2; overflow-y: auto; }
+      .view-assistant-wrap.active { display: block; }
+      .view-home:not(.active) { display: none !important; }
+      .view-controls:not(.active) { display: none !important; }
+      .sidebar, .right-panel { display: none !important; }
+      .main { padding-bottom: 4rem; }
+    }
+    body.jarvis-android .bottom-nav { display: flex; }
+    body.jarvis-android .app { padding-bottom: 58px; }
+    @media (min-width: 901px) {
+      .view-home.active, .view-controls.active { display: none !important; }
+      .view-assistant-wrap { display: contents !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="hud-frame" aria-hidden="true"></div>
+
+  <!-- Boot loader -->
+  <div class="loader-overlay" id="bootLoader">
+    <div class="loader-ring"></div>
+    <p class="loader-text">INITIALIZING JARVIS</p>
+  </div>
+
+  <div class="offline-banner" id="offlineBanner">OFFLINE MODE — Limited responses</div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <div class="app">
+    <header class="header">
+      <div class="logo">
+        <div class="logo-ring"></div>
+        <div>
+          <h1 id="headerTitle">JARVIS</h1>
+          <span>Owner: Amar Gupta</span>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <div class="status-pill"><span class="status-dot" id="netStatus"></span> <span id="netLabel">Checking</span></div>
+        <div class="status-pill"><span class="status-dot" id="listenStatus"></span> <span id="listenLabel">Standby</span></div>
+        <div class="status-pill"><span class="status-dot online" id="sysStatus"></span> Systems Online</div>
+      </div>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="btnToggleListen" title="Toggle listening" aria-label="Toggle microphone">🎤</button>
+        <button class="icon-btn" id="btnNotif" title="Notifications" aria-label="Notifications">🔔</button>
+        <button class="icon-btn" id="btnSettings" title="Settings" aria-label="Settings">⚙️</button>
+        <button class="icon-btn mobile-menu" id="btnMenu" title="Menu" aria-label="Menu">☰</button>
+      </div>
+    </header>
+
+    <!-- HOME SCREEN (default on mobile / app start) -->
+    <section class="view-home active" id="viewHome" data-view="home" aria-label="Home">
+      <p class="home-greeting">Welcome, Sir</p>
+      <p class="home-sub">Owner: Amar Gupta · <span id="convBadge"></span></p>
+      <div class="tile-grid" id="homeTiles">
+        <button type="button" class="home-tile" data-cmd="what time is it"><span>🕐</span>Time</button>
+        <button type="button" class="home-tile" data-cmd="what's the weather"><span>🌤</span>Weather</button>
+        <button type="button" class="home-tile" data-cmd="battery status"><span>🔋</span>Battery</button>
+        <button type="button" class="home-tile" data-cmd="toggle flashlight"><span>🔦</span>Flashlight</button>
+        <button type="button" class="home-tile" data-cmd="open camera"><span>📷</span>Camera</button>
+        <button type="button" class="home-tile" data-cmd="volume up"><span>🔊</span>Volume</button>
+        <button type="button" class="home-tile" data-cmd="brightness up"><span>☀</span>Brightness</button>
+        <button type="button" class="home-tile" data-cmd="open maps"><span>🗺</span>Maps</button>
+        <button type="button" class="home-tile" data-cmd="open whatsapp"><span>💬</span>WhatsApp</button>
+        <button type="button" class="home-tile" data-cmd="play music on spotify"><span>🎵</span>Spotify</button>
+        <button type="button" class="home-tile" data-cmd="lock screen"><span>🔒</span>Lock</button>
+        <button type="button" class="home-tile" data-nav="assistant"><span>🎤</span>Voice</button>
+      </div>
+    </section>
+
+    <section class="view-controls" id="viewControls" data-view="controls" aria-label="Controls">
+      <p class="panel-title">Device controls</p>
+      <div class="tile-grid">
+        <button type="button" class="home-tile" data-cmd="flashlight on">🔦 On</button>
+        <button type="button" class="home-tile" data-cmd="flashlight off">🔦 Off</button>
+        <button type="button" class="home-tile" data-cmd="max volume">Vol 100%</button>
+        <button type="button" class="home-tile" data-cmd="mute">Mute</button>
+        <button type="button" class="home-tile" data-cmd="silent mode">Silent</button>
+        <button type="button" class="home-tile" data-cmd="vibrate mode">Vibrate</button>
+        <button type="button" class="home-tile" data-cmd="max brightness">Bright 100%</button>
+        <button type="button" class="home-tile" data-cmd="turn on wifi">WiFi</button>
+        <button type="button" class="home-tile" data-cmd="bluetooth on">Bluetooth</button>
+        <button type="button" class="home-tile" data-cmd="airplane mode">Airplane</button>
+        <button type="button" class="home-tile" data-cmd="open folder">Files</button>
+        <button type="button" class="home-tile" data-cmd="current location">GPS</button>
+      </div>
+    </section>
+
+    <div class="view-assistant-wrap view-panel" id="viewAssistant" data-view="assistant">
+    <aside class="sidebar" id="sidebar">
+      <p class="panel-title">Command History</p>
+      <ul class="cmd-history" id="cmdHistory"></ul>
+      <p class="panel-title">AI Memory</p>
+      <div class="memory-snippet" id="memoryPreview">No memories yet.</div>
+    </aside>
+
+    <main class="main">
+      <div class="orb-container">
+        <canvas id="particleCanvas" aria-hidden="true"></canvas>
+        <canvas id="waveCanvas" aria-hidden="true"></canvas>
+        <div class="orb-rings"></div>
+        <div class="orb-rings"></div>
+        <div class="orb-rings"></div>
+        <div class="orb-core" id="orbCore"></div>
+      </div>
+      <h2 class="ai-name-display" id="aiNameDisplay">JARVIS</h2>
+      <p class="state-label" id="stateLabel">Ready, Sir</p>
+
+      <div class="transcript-box">
+        <p id="transcriptText">Systems initialized. Awaiting your command, Sir.</p>
+      </div>
+
+      <div class="command-panel">
+        <input type="text" id="textInput" placeholder="Type a command or question..." autocomplete="off" />
+        <button class="btn-primary" id="btnSend">SEND</button>
+      </div>
+    </main>
+
+    <aside class="right-panel" id="rightPanel">
+      <p class="panel-title">Notification Center</p>
+      <div class="notif-list" id="notifList"></div>
+      <p class="panel-title">Quick Actions</p>
+      <div class="quick-actions">
+        <button class="quick-btn" data-cmd="what time is it">Time</button>
+        <button class="quick-btn" data-cmd="what's the weather">Weather</button>
+        <button class="quick-btn" data-cmd="open youtube">YouTube</button>
+        <button class="quick-btn" data-cmd="pause music">Pause</button>
+        <button class="quick-btn" data-cmd="help me debug code">Debug</button>
+        <button class="quick-btn" data-cmd="gaming tips">Gaming</button>
+      </div>
+    </aside>
+    </div>
+
+    <footer class="footer">
+      <div class="mic-viz" id="micViz" aria-hidden="true"></div>
+      <p class="footer-info" id="footerClock">--:--:--</p>
+      <p class="footer-info">Conversation mode after wake word • Say "standby" to sleep</p>
+    </footer>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button type="button" data-nav="home" class="active"><em>⌂</em>Home</button>
+      <button type="button" data-nav="assistant"><em>◉</em>Voice</button>
+      <button type="button" data-nav="controls"><em>⚡</em>Controls</button>
+      <button type="button" data-nav="settings"><em>⚙</em>Settings</button>
+    </nav>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settingsModal" role="dialog" aria-labelledby="settingsTitle" aria-modal="true">
+    <div class="modal">
+      <h2 id="settingsTitle">SYSTEM SETTINGS</h2>
+
+      <div class="form-group">
+        <label for="setAiName">AI Name (editable)</label>
+        <input type="text" id="setAiName" value="JARVIS" />
+      </div>
+
+      <div class="form-group">
+        <label for="setOwner">Owner Name</label>
+        <input type="text" id="setOwner" value="Amar Gupta" />
+      </div>
+
+      <div class="form-group">
+        <label for="setWakeWord">Wake Word</label>
+        <input type="text" id="setWakeWord" value="jarvis" />
+        <p class="form-hint">Say this word before commands in always-listen mode.</p>
+      </div>
+
+      <div class="form-group">
+        <label for="setVoice">AI Voice</label>
+        <select id="setVoice"></select>
+      </div>
+
+      <div class="form-group">
+        <label for="setTheme">Theme</label>
+        <select id="setTheme">
+          <option value="cyan">Cyan (Default)</option>
+          <option value="matrix">Matrix Green</option>
+          <option value="crimson">Crimson</option>
+          <option value="gold">Gold</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label><input type="checkbox" id="setSfx" checked /> Sound effects</label>
+      </div>
+
+      <div class="form-group">
+        <label><input type="checkbox" id="setContinuous" checked /> Continuous listening</label>
+      </div>
+
+      <div class="form-group">
+        <label><input type="checkbox" id="setAutoStart" /> Auto-start on page load</label>
+      </div>
+
+      <p class="panel-title" style="margin-top:1rem">API Keys — EDIT BELOW</p>
+
+      <!-- ═══ USER MUST ADD API KEYS HERE (also in CONFIG object) ═══ -->
+      <div class="form-group">
+        <label for="setGeminiKey">Google Gemini API Key</label>
+        <input type="password" id="setGeminiKey" placeholder="AIza..." autocomplete="off" />
+        <p class="form-hint">Get key: https://aistudio.google.com/apikey</p>
+      </div>
+
+      <div class="form-group">
+        <label for="setWeatherKey">OpenWeatherMap API Key</label>
+        <input type="password" id="setWeatherKey" placeholder="Optional for weather" autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label for="setSpotifyId">Spotify Client ID</label>
+        <input type="password" id="setSpotifyId" placeholder="From Spotify Developer Dashboard" autocomplete="off" />
+        <p class="form-hint">Spotify also needs Client Secret + Redirect URI (see README).</p>
+      </div>
+
+      <p class="form-hint">AI: Google Gemini only (Google AI Studio key above).</p>
+
+      <div class="form-group">
+        <label for="setLang">Speech language</label>
+        <select id="setLang">
+          <option value="auto">Auto-detect</option>
+          <option value="en-US">English</option>
+          <option value="hi-IN">Hindi</option>
+          <option value="es-ES">Spanish</option>
+          <option value="fr-FR">French</option>
+          <option value="ar-SA">Arabic</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="setCity">Default City (weather)</label>
+        <input type="text" id="setCity" value="London" />
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-ghost" id="btnClearMemory">Clear Memory</button>
+        <button class="btn-ghost" id="btnCloseSettings">Cancel</button>
+        <button class="btn-primary" id="btnSaveSettings">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden audio for demo music / SFX -->
+  <audio id="demoMusic" loop preload="auto"></audio>
+
+  <script>
+  /* ═══════════════════════════════════════════════════════════════════════════
+     JARVIS AI — Modular JavaScript Architecture
+     Beginner-friendly: each section is labeled. Read top-to-bottom.
+     ═══════════════════════════════════════════════════════════════════════════ */
+
+  'use strict';
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // CONFIG — ★ EDIT YOUR DEFAULT API KEYS HERE (optional) ★
+  // Keys saved in Settings override these. Never commit real keys to git.
+  // ─────────────────────────────────────────────────────────────────────────
+  const CONFIG = {
+    projectName: 'JARVIS AI',
+    defaultOwner: 'Amar Gupta',
+    ownerTitle: 'Sir',              // How AI addresses owner
+    defaultAiName: 'JARVIS',
+    defaultWakeWord: 'jarvis',
+    storagePrefix: 'jarvis_ai_',
+
+    // ★ API keys (also synced to Settings on load — do NOT publish this file to GitHub)
+    geminiApiKey: 'AIzaSyA66MN7kSNRMhGZCl5EEjPLeCHnuKL5zag',
+    weatherApiKey: '4bc23a5bf3b83710d6dadc2621f3c26d',
+    spotifyClientId: '600d2cb2d6a94097bff5c854c1268437',
+    spotifyClientSecret: '',        // ★ ADD from Spotify Developer Dashboard
+    aiProvider: 'gemini',
+
+    defaultCity: 'London',
+    recognitionLang: 'en-US',
+    maxRetries: 5,
+    retryDelayMs: 600,
+    conversationTimeoutMs: 300000,
+    wakeTimeoutMs: 300000,
+    geminiModel: 'gemini-2.0-flash',
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // STORAGE — Local persistence (memory, history, settings)
+  // ─────────────────────────────────────────────────────────────────────────
+  const Storage = {
+    key(k) { return CONFIG.storagePrefix + k; },
+
+    get(k, fallback = null) {
+      try {
+        const v = localStorage.getItem(this.key(k));
+        return v ? JSON.parse(v) : fallback;
+      } catch { return fallback; }
+    },
+
+    set(k, val) {
+      try { localStorage.setItem(this.key(k), JSON.stringify(val)); } catch (e) {
+        console.warn('Storage full', e);
+      }
+    },
+
+    getSettings() {
+      return this.get('settings', {
+        aiName: CONFIG.defaultAiName,
+        ownerName: CONFIG.defaultOwner,
+        wakeWord: CONFIG.defaultWakeWord,
+        theme: 'cyan',
+        voiceURI: '',
+        sfx: true,
+        continuousListen: true,
+        autoStart: true,
+        geminiApiKey: CONFIG.geminiApiKey,
+        weatherApiKey: CONFIG.weatherApiKey,
+        spotifyClientId: CONFIG.spotifyClientId || '',
+        aiProvider: 'gemini',
+        lang: 'auto',
+        city: CONFIG.defaultCity,
+      });
+    },
+
+    saveSettings(s) { this.set('settings', s); },
+
+    getMemory() { return this.get('memory', []); },
+    addMemory(entry) {
+      const mem = this.getMemory();
+      mem.push({ t: Date.now(), text: entry });
+      if (mem.length > 100) mem.shift();
+      this.set('memory', mem);
+    },
+
+    getHistory() { return this.get('history', []); },
+    addHistory(cmd) {
+      const h = this.getHistory();
+      h.unshift({ t: Date.now(), cmd });
+      if (h.length > 50) h.pop();
+      this.set('history', h);
+    },
+
+    getChat() { return this.get('chat', []); },
+    addChat(role, content) {
+      const c = this.getChat();
+      c.push({ role, content, t: Date.now() });
+      if (c.length > 40) c.splice(0, c.length - 40);
+      this.set('chat', c);
+    },
+
+    clearMemory() {
+      this.set('memory', []);
+      this.set('chat', []);
+    },
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // APP STATE — Central state machine
+  // ─────────────────────────────────────────────────────────────────────────
+  const State = {
+    settings: Storage.getSettings(),
+    isListening: false,
+    isAwake: false,
+    conversationActive: false,
+    lastLang: 'en-US',
+    isSpeaking: false,
+    isProcessing: false,
+    wakeTimer: null,
+    recognitionRetries: 0,
+    audioCtx: null,
+    analyser: null,
+    micStream: null,
+    particleAnim: null,
+    waveAnim: null,
+    mediaPlaying: false,
+    synthVolume: 1,
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // DOM REFERENCES
+  // ─────────────────────────────────────────────────────────────────────────
+  const $ = (id) => document.getElementById(id);
+  const DOM = {
+    bootLoader: $('bootLoader'),
+    orbCore: $('orbCore'),
+    transcriptText: $('transcriptText'),
+    textInput: $('textInput'),
+    aiNameDisplay: $('aiNameDisplay'),
+    headerTitle: $('headerTitle'),
+    stateLabel: $('stateLabel'),
+    cmdHistory: $('cmdHistory'),
+    memoryPreview: $('memoryPreview'),
+    notifList: $('notifList'),
+    micViz: $('micViz'),
+    footerClock: $('footerClock'),
+    listenStatus: $('listenStatus'),
+    listenLabel: $('listenLabel'),
+    netStatus: $('netStatus'),
+    netLabel: $('netLabel'),
+    offlineBanner: $('offlineBanner'),
+    toastContainer: $('toastContainer'),
+    particleCanvas: $('particleCanvas'),
+    waveCanvas: $('waveCanvas'),
+    settingsModal: $('settingsModal'),
+    demoMusic: $('demoMusic'),
+  };
+
+  // Build mic visualization bars
+  for (let i = 0; i < 24; i++) {
+    const bar = document.createElement('div');
+    bar.className = 'mic-bar';
+    DOM.micViz.appendChild(bar);
+  }
+  const micBars = DOM.micViz.querySelectorAll('.mic-bar');
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // UI HELPERS — Toasts, typing animation, sounds
+  // ─────────────────────────────────────────────────────────────────────────
+  const UI = {
+    toast(msg, type = 'info') {
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      DOM.toastContainer.appendChild(el);
+      if (State.settings.sfx) SFX.play('notify');
+      setTimeout(() => el.remove(), 4500);
+    },
+
+    setStateLabel(text) { DOM.stateLabel.textContent = text; },
+
+    setListenUI(active, label) {
+      DOM.listenStatus.className = 'status-dot ' + (active ? 'listening' : '');
+      DOM.listenLabel.textContent = label || (active ? 'Listening' : 'Standby');
+    },
+
+    setOrbMode(mode) {
+      DOM.orbCore.classList.remove('speaking', 'listening');
+      if (mode) DOM.orbCore.classList.add(mode);
+    },
+
+    async typeText(text, el = DOM.transcriptText) {
+      el.classList.add('typing-cursor');
+      el.textContent = '';
+      const chars = text.split('');
+      for (let i = 0; i < chars.length; i++) {
+        el.textContent += chars[i];
+        await new Promise(r => setTimeout(r, 12 + Math.random() * 18));
+      }
+      el.classList.remove('typing-cursor');
+    },
+
+    refreshHistory() {
+      const list = Storage.getHistory();
+      DOM.cmdHistory.innerHTML = list.map(h =>
+        `<li data-cmd="${escapeHtml(h.cmd)}">${escapeHtml(h.cmd.slice(0, 60))}</li>`
+      ).join('');
+      DOM.cmdHistory.querySelectorAll('li').forEach(li => {
+        li.addEventListener('click', () => handleUserInput(li.dataset.cmd));
+      });
+    },
+
+    refreshMemory() {
+      const mem = Storage.getMemory();
+      DOM.memoryPreview.textContent = mem.length
+        ? mem.slice(-5).map(m => m.text).join(' • ')
+        : 'No memories yet.';
+    },
+
+    addNotification(title, body) {
+      const item = document.createElement('div');
+      item.className = 'notif-item';
+      item.innerHTML = `<strong>${escapeHtml(title)}</strong><br>${escapeHtml(body)}`;
+      DOM.notifList.prepend(item);
+      if (DOM.notifList.children.length > 20) DOM.notifList.lastChild.remove();
+    },
+
+    updateNetwork() {
+      const online = navigator.onLine;
+      DOM.netStatus.className = 'status-dot ' + (online ? 'online' : 'error');
+      DOM.netLabel.textContent = online ? 'Online' : 'Offline';
+      DOM.offlineBanner.classList.toggle('visible', !online);
+    },
+
+    applyTheme(theme) {
+      if (theme === 'cyan' || !theme) document.body.removeAttribute('data-theme');
+      else document.body.setAttribute('data-theme', theme);
+    },
+
+    applySettings() {
+      const s = State.settings;
+      DOM.aiNameDisplay.textContent = s.aiName;
+      DOM.headerTitle.textContent = s.aiName;
+      UI.applyTheme(s.theme);
+    },
+  };
+
+  function escapeHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // SFX — Web Audio bleeps (no external files)
+  // ─────────────────────────────────────────────────────────────────────────
+  const SFX = {
+    ctx: null,
+    init() {
+      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    },
+    play(type) {
+      if (!State.settings.sfx) return;
+      try {
+        this.init();
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.connect(g); g.connect(this.ctx.destination);
+        const t = this.ctx.currentTime;
+        if (type === 'wake') { o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(1320, t + 0.1); }
+        else if (type === 'send') { o.frequency.setValueAtTime(520, t); }
+        else if (type === 'notify') { o.frequency.setValueAtTime(660, t); }
+        else { o.frequency.setValueAtTime(440, t); }
+        g.gain.setValueAtTime(0.08, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        o.start(t); o.stop(t + 0.15);
+      } catch (_) {}
+    },
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // CANVAS — Particle field + waveform while speaking
+  // ─────────────────────────────────────────────────────────────────────────
+  const Visuals = {
+    particles: [],
+    pCtx: null,
+    wCtx: null,
+
+    init() {
+      [DOM.particleCanvas, DOM.waveCanvas].forEach(c => {
+        const rect = c.parentElement.getBoundingClientRect();
+        c.width = rect.width * devicePixelRatio;
+        c.height = rect.height * devicePixelRatio;
+      });
+      this.pCtx = DOM.particleCanvas.getContext('2d');
+      this.wCtx = DOM.waveCanvas.getContext('2d');
+      this.spawnParticles(80);
+    },
+
+    spawnParticles(n) {
+      const w = DOM.particleCanvas.width;
+      const h = DOM.particleCanvas.height;
+      this.particles = Array.from({ length: n }, () => ({
+        x: w / 2 + (Math.random() - 0.5) * w * 0.3,
+        y: h / 2 + (Math.random() - 0.5) * h * 0.3,
+        vx: (Math.random() - 0.5) * 0.8,
+        vy: (Math.random() - 0.5) * 0.8,
+        r: Math.random() * 2 + 0.5,
+        a: Math.random(),
+      }));
+    },
+
+    startParticles(intense = false) {
+      const speed = intense ? 2.5 : 0.8;
+      const draw = () => {
+        const ctx = this.pCtx;
+        const w = DOM.particleCanvas.width;
+        const h = DOM.particleCanvas.height;
+        ctx.clearRect(0, 0, w, h);
+        const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00d4ff';
+
+        this.particles.forEach(p => {
+          p.x += p.vx * speed;
+          p.y += p.vy * speed;
+          const cx = w / 2, cy = h / 2;
+          const dx = p.x - cx, dy = p.y - cy;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist > w * 0.45) {
+            p.x = cx + (Math.random() - 0.5) * 40;
+            p.y = cy + (Math.random() - 0.5) * 40;
+          }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = accent;
+          ctx.globalAlpha = 0.3 + p.a * 0.5;
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+        if (intense || State.isListening) State.particleAnim = requestAnimationFrame(draw);
+        else State.particleAnim = requestAnimationFrame(() => this.idleParticles());
+      };
+      cancelAnimationFrame(State.particleAnim);
+      draw();
+    },
+
+    idleParticles() {
+      const ctx = this.pCtx;
+      const w = DOM.particleCanvas.width;
+      const h = DOM.particleCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const t = Date.now() / 1000;
+      const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00d4ff';
+      for (let i = 0; i < 40; i++) {
+        const angle = (i / 40) * Math.PI * 2 + t * 0.2;
+        const r = w * 0.35 + Math.sin(t + i) * 8;
+        const x = w / 2 + Math.cos(angle) * r;
+        const y = h / 2 + Math.sin(angle) * r;
+        ctx.beginPath();
+        ctx.arc(x, y, 1.2, 0, Math.PI * 2);
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = 0.25;
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      State.particleAnim = requestAnimationFrame(() => this.idleParticles());
+    },
+
+    drawWaveform() {
+      if (!State.analyser) return;
+      const buf = new Uint8Array(State.analyser.frequencyBinCount);
+      const ctx = this.wCtx;
+      const w = DOM.waveCanvas.width;
+      const h = DOM.waveCanvas.height;
+
+      const draw = () => {
+        State.analyser.getByteFrequencyData(buf);
+        ctx.clearRect(0, 0, w, h);
+        const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00d4ff';
+        const bars = 48;
+        for (let i = 0; i < bars; i++) {
+          const idx = Math.floor((i / bars) * buf.length);
+          const val = buf[idx] / 255;
+          const bh = val * h * 0.35;
+          ctx.fillStyle = accent;
+          ctx.globalAlpha = 0.4 + val * 0.5;
+          const x = (w / bars) * i;
+          ctx.fillRect(x, h / 2 - bh / 2, w / bars - 2, bh);
+        }
+        ctx.globalAlpha = 1;
+        if (State.isSpeaking) State.waveAnim = requestAnimationFrame(draw);
+      };
+      draw();
+    },
+
+    updateMicBars() {
+      if (!State.analyser) {
+        micBars.forEach(b => { b.style.height = '4px'; });
+        return;
+      }
+      const buf = new Uint8Array(State.analyser.frequencyBinCount);
+      const tick = () => {
+        State.analyser.getByteFrequencyData(buf);
+        micBars.forEach((bar, i) => {
+          const idx = Math.floor((i / micBars.length) * buf.length);
+          const h = 4 + (buf[idx] / 255) * 28;
+          bar.style.height = h + 'px';
+        });
+        if (State.isListening || State.isSpeaking) requestAnimationFrame(tick);
+      };
+      tick();
+    },
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // MICROPHONE — AudioContext + Analyser for visualization
+  // ─────────────────────────────────────────────────────────────────────────
+  async function initMicrophone() {
+    try {
+      State.micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      State.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = State.audioCtx.createMediaStreamSource(State.micStream);
+      State.analyser = State.audioCtx.createAnalyser();
+      State.analyser.fftSize = 256;
+      src.connect(State.analyser);
+    } catch (e) {
+      UI.toast('Microphone access denied. Enable in browser settings.', 'error');
+      console.warn(e);
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // SPEECH RECOGNITION — Continuous listening with wake word
+  // ─────────────────────────────────────────────────────────────────────────
+  const SpeechRec = {
+    recognition: null,
+    supported: false,
+
+    init() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        UI.toast('Speech recognition not supported. Use Chrome/Edge.', 'error');
+        return;
+      }
+      this.supported = true;
+      this.recognition = new SR();
+      this.recognition.continuous = true;
+      this.recognition.interimResults = true;
+      this.recognition.lang = CONFIG.recognitionLang;
+
+      this.recognition.onresult = (e) => this.onResult(e);
+      this.recognition.onerror = (e) => this.onError(e);
+      this.recognition.onend = () => this.onEnd();
+    },
+
+    start() {
+      if (!this.supported || State.isListening) return;
+      try {
+        this.recognition.start();
+        State.isListening = true;
+        UI.setListenUI(true);
+        UI.setOrbMode('listening');
+        Visuals.startParticles(false);
+        Visuals.updateMicBars();
+      } catch (e) {
+        console.warn('Recognition start', e);
+      }
+    },
+
+    stop() {
+      if (!this.supported) return;
+      State.isListening = false;
+      try { this.recognition.stop(); } catch (_) {}
+      UI.setListenUI(false, 'Paused');
+      UI.setOrbMode('');
+    },
+
+    onResult(event) {
+      let interim = '';
+      let final = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const t = event.results[i][0].transcript;
+        if (event.results[i].isFinal) final += t;
+        else interim += t;
+      }
+      if (interim) UI.setStateLabel('Hearing...');
+      if (final) this.processTranscript(final.trim());
+    },
+
+    processTranscript(text) {
+      const lang = Lang.detect(text);
+      Lang.applyRecognition(lang);
+      State.lastLang = lang;
+      Navigation.updateConvBadge();
+
+      const lower = text.toLowerCase();
+      const wake = State.settings.wakeWord.toLowerCase();
+
+      if (State.settings.continuousListen) {
+        if (lower.includes(wake)) {
+          State.conversationActive = true;
+          State.isAwake = true;
+          clearTimeout(State.wakeTimer);
+          State.wakeTimer = setTimeout(() => {
+            State.conversationActive = false;
+            State.isAwake = false;
+            Navigation.updateConvBadge();
+          }, CONFIG.wakeTimeoutMs);
+          SFX.play('wake');
+          const cmd = lower.replace(wake, '').replace(/^[,\s]+/, '').trim();
+          if (cmd.length > 2) handleUserInput(cmd);
+          else {
+            UI.setStateLabel(`Yes, ${CONFIG.ownerTitle}?`);
+            SpeechOut.speak(`Yes, ${CONFIG.ownerTitle}?`);
+          }
+          return;
+        }
+        if (!State.conversationActive && !State.isAwake) return;
+      }
+
+      handleUserInput(text);
+      State.recognitionRetries = 0;
+    },
+
+    onError(e) {
+      console.warn('Speech error', e.error);
+      if (e.error === 'not-allowed') {
+        UI.toast('Microphone blocked. Allow access and reload.', 'error');
+        return;
+      }
+      if (e.error === 'no-speech' || e.error === 'aborted') return;
+      this.retry();
+    },
+
+    onEnd() {
+      if (State.isListening && State.settings.continuousListen) {
+        setTimeout(() => {
+          try {
+            if (!State.isSpeaking) this.recognition.start();
+          } catch (_) { this.retry(); }
+        }, 80);
+      }
+    },
+
+    retry() {
+      if (State.recognitionRetries >= CONFIG.maxRetries) {
+        UI.toast('Speech recognition failed. Retrying...', 'error');
+        State.recognitionRetries = 0;
+      }
+      State.recognitionRetries++;
+      setTimeout(() => { if (State.isListening) this.start(); }, CONFIG.retryDelayMs);
+    },
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // SPEECH SYNTHESIS — AI always speaks responses
+  // ─────────────────────────────────────────────────────────────────────────
+  const SpeechOut = {
+    speak(text) {
+      return new Promise(async (resolve) => {
+        window.speechSynthesis?.cancel();
+        const lang = State.lastLang || State.settings.lang || 'en-US';
+        if (Native.isAndroid && window.Capacitor?.Plugins?.TextToSpeech) {
+          try {
+            State.isSpeaking = true;
+            UI.setOrbMode('speaking');
+            Visuals.startParticles(true);
+            await window.Capacitor.Plugins.TextToSpeech.speak({ text, lang, rate: 1.0, pitch: 1.0, volume: 1.0 });
+            State.isSpeaking = false;
+            UI.setOrbMode(State.isListening ? 'listening' : '');
+            Visuals.idleParticles();
+            resolve();
+            return;
+          } catch (_) {}
+        }
+        if (!window.speechSynthesis) {
+          resolve();
+          return;
+        }
+        const u = new SpeechSynthesisUtterance(text);
+        u.volume = State.synthVolume;
+
+        const voices = speechSynthesis.getVoices();
+        const pref = State.settings.voiceURI;
+        if (pref) {
+          const v = voices.find(x => x.voiceURI === pref);
+          if (v) u.voice = v;
+        } else {
+          const en = voices.find(v => v.lang.startsWith('en') && v.name.includes('Google'))
+            || voices.find(v => v.lang.startsWith('en'));
+          if (en) u.voice = en;
+        }
+
+        u.lang = State.lastLang || State.settings.lang || 'en-US';
+        u.rate = 1.0;
+        u.pitch = 1.0;
+        const best = voices.find(v => v.lang === u.lang && /google|premium|natural/i.test(v.name))
+          || voices.find(v => v.lang.startsWith(u.lang.slice(0, 2)));
+        if (best) u.voice = best;
+
+        u.onstart = () => {
+          State.isSpeaking = true;
+          UI.setOrbMode('speaking');
+          Visuals.startParticles(true);
+          Visuals.drawWaveform();
+          UI.setStateLabel('Speaking...');
+        };
+
+        u.onend = () => {
+          State.isSpeaking = false;
+          UI.setOrbMode(State.isListening ? 'listening' : '');
+          cancelAnimationFrame(State.waveAnim);
+          Visuals.idleParticles();
+          UI.setStateLabel(`Ready, ${CONFIG.ownerTitle}`);
+          resolve();
+        };
+
+        u.onerror = () => {
+          State.isSpeaking = false;
+          resolve();
+        };
+
+        speechSynthesis.speak(u);
+      });
+    },
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // AI PROVIDERS — Gemini, OpenAI, Offline fallback
+  // ─────────────────────────────────────────────────────────────────────────
+  const AI = {
+    buildSystemPrompt() {
+      const s = State.settings;
+      const mem = Storage.getMemory().slice(-8).map(m => m.text).join('; ');
+      const lang = State.lastLang || 'en-US';
+      return `You are ${s.aiName}, an advanced AI assistant like JARVIS from Iron Man.
+Owner: ${s.ownerName}. Always address them as "${CONFIG.ownerTitle}".
+Reply in the SAME language as the user (detected: ${lang}). Be clear for text-to-speech.
+Be concise, witty, professional. Voice responses under 120 words unless coding.
+Context memory: ${mem || 'none'}.
+You help with: coding, debugging, gaming, device control, weather, time.
+For coding: give clear steps. For gaming: FPS tips, strategy, performance.`;
+    },
+
+    async chat(userMessage) {
+      State.lastLang = Lang.detect(userMessage);
+      const history = Storage.getChat().slice(-10);
+      if (!navigator.onLine) return this.offlineReply(userMessage);
+      const key = State.settings.geminiApiKey || CONFIG.geminiApiKey;
+      if (!key) return this.offlineReply(userMessage);
+      try {
+        return await this.gemini(userMessage, history);
+      } catch (err) {
+        console.error(err);
+        return this.offlineReply(userMessage);
+      }
+    },
+
+    async gemini(message, history) {
+      const key = State.settings.geminiApiKey;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${CONFIG.geminiModel}:generateContent?key=${key}`;
+      const contents = history.map(h => ({
+        role: h.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: h.content }],
+      }));
+      contents.push({ role: 'user', parts: [{ text: message }] });
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: this.buildSystemPrompt() }] },
+          contents,
+        }),
+      });
+      if (!res.ok) throw new Error('Gemini API error');
+      const data = await res.json();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || 'I could not process that, Sir.';
+    },
+
+    async openai(message, history) {
+      const key = State.settings.openaiApiKey;
+      const messages = [
+        { role: 'system', content: this.buildSystemPrompt() },
+        ...history.map(h => ({ role: h.role, content: h.content })),
+        { role: 'user', content: message },
+      ];
+
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${key}`,
+        },
+        body: JSON.stringify({
+          model: CONFIG.openaiModel,
+          messages,
+          max_tokens: 500,
+        }),
+      });
+      if (!res.ok) throw new Error('OpenAI API error');
+      const data = await res.json();
+      return data.choices?.[0]?.message?.content || 'Response unavailable, Sir.';
+    },
+
+    offlineReply(msg) {
+      const m = msg.toLowerCase();
+      const name = State.settings.aiName;
+
+      // Coding / debug keywords
+      if (/code|debug|bug|program|function|error|python|javascript|html/.test(m)) {
+        return `${CONFIG.ownerTitle}, I'm in offline mode. For "${msg.slice(0, 40)}...", open Settings and add a Gemini or OpenAI API key. Meanwhile: check console errors, isolate the failing line, reproduce minimally, and search the exact error message. I can guide further once online APIs are connected.`;
+      }
+      if (/game|fps|gaming|valorant|minecraft|fortnite/.test(m)) {
+        return `Gaming advisory, ${CONFIG.ownerTitle}: Lower background apps, cap frame rate slightly below refresh rate for stability, update GPU drivers, use wired networking, and lower shadow quality first for FPS gains. Specify your title for tailored strategy.`;
+      }
+      if (/hello|hi|hey/.test(m)) {
+        return `Good to see you, ${CONFIG.ownerTitle}. ${name} systems are operational. How may I assist?`;
+      }
+      if (/who are you|your name/.test(m)) {
+        return `I am ${name}, your personal AI assistant, ${CONFIG.ownerTitle}.`;
+      }
+      return `${CONFIG.ownerTitle}, I'm running offline without a cloud AI key. I can still run device commands—try "what time is it", "open youtube", or connect an API in Settings for full intelligence.`;
+    },
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // DESKTOP BRIDGE — Electron (window.jarvisDesktop) or Python API
+  // ─────────────────────────────────────────────────────────────────────────
+  const Desktop = {
+    pythonApi: 'http://127.0.0.1:8765',
+
+    isElectron() {
+      return typeof window.jarvisDesktop !== 'undefined' && window.jarvisDesktop.isDesktop;
+    },
+
+    async invoke(action, payload) {
+      if (this.isElectron()) {
+        const res = await window.jarvisDesktop.invoke(action, payload);
+        return res;
+      }
+      try {
+        const res = await fetch(`${this.pythonApi}/command`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, payload }),
+        });
+        return await res.json();
+      } catch {
+        return null;
+      }
+    },
+
+    available() {
+      return this.isElectron();
+    },
+
+    async run(action, payload) {
+      const res = await this.invoke(action, payload);
+      if (res?.ok) return res.message;
+      if (res && !res.ok) return `Desktop error, ${CONFIG.ownerTitle}: ${res.message}`;
+      return null;
+    },
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // ANDROID / MOBILE — Capacitor native + intent fallbacks (all in this file)
+  // ─────────────────────────────────────────────────────────────────────────
+  const Native = {
+    plugin: null,
+    isAndroid: /Android/i.test(navigator.userAgent),
+
+    async init() {
+      if (window.Capacitor?.isNativePlatform?.()) {
+        this.isAndroid = window.Capacitor.getPlatform() === 'android';
+        this.plugin = window.Capacitor.Plugins?.JarvisNative || null;
+      }
+      document.body.classList.toggle('jarvis-android', this.isAndroid);
+    },
+
+    async run(method, opts = {}) {
+      if (this.plugin) {
+        try {
+          const fn = this.plugin[method];
+          if (typeof fn === 'function') {
+            const res = await fn.call(this.plugin, opts);
+            return res?.message || null;
+          }
+        } catch (e) { return `Error, ${CONFIG.ownerTitle}: ${e.message}`; }
+      }
+      return NativeIntents.run(method, opts);
+    },
+  };
+
+  const NativeIntents = {
+    open(url) {
+      if (Native.isAndroid) window.location.href = url;
+      else window.open(url, '_blank');
+    },
+    run(method, opts) {
+      const t = CONFIG.ownerTitle;
+      if (!Native.isAndroid && !window.Capacitor) return null;
+      try {
+        if (method === 'openApp') {
+          const n = (opts.name || '').toLowerCase();
+          if (n.includes('whatsapp')) { this.open('https://wa.me/'); return `WhatsApp, ${t}.`; }
+          if (n.includes('map')) { this.open('https://maps.google.com/'); return `Maps, ${t}.`; }
+          if (n.includes('spotify')) { this.open('https://open.spotify.com/'); return `Spotify, ${t}.`; }
+        }
+        if (method === 'openCamera' || method === 'takePhoto') {
+          this.open('intent://capture#Intent;action=android.media.action.IMAGE_CAPTURE;end');
+          return `Camera, ${t}.`;
+        }
+        if (method === 'navigateMaps') {
+          this.open('google.navigation:q=' + encodeURIComponent(opts.query || ''));
+          return `Navigation started, ${t}.`;
+        }
+        if (method === 'playSpotify') {
+          this.open('spotify:search:' + encodeURIComponent(opts.query || ''));
+          return `Spotify, ${t}.`;
+        }
+        if (method === 'call') {
+          this.open('tel:' + (opts.phone || '').replace(/\D/g, ''));
+          return `Calling, ${t}.`;
+        }
+        if (method === 'whatsApp') {
+          this.open('https://wa.me/' + (opts.phone || '').replace(/\D/g, ''));
+          return `WhatsApp, ${t}.`;
+        }
+        if (method === 'sendSms') {
+          this.open('sms:?body=' + encodeURIComponent(opts.message || ''));
+          return `SMS, ${t}.`;
+        }
+        if (method === 'openFolder') {
+          this.open('content://com.android.externalstorage.documents/root/primary');
+          return `Files opened, ${t}.`;
+        }
+        if (method === 'toggleSetting') {
+          const s = { wifi: 'android.settings.WIFI_SETTINGS', bluetooth: 'android.settings.BLUETOOTH_SETTINGS', airplane: 'android.settings.AIRPLANE_MODE_SETTINGS', data: 'android.settings.DATA_ROAMING_SETTINGS' };
+          const k = (opts.type || 'wifi').toLowerCase();
+          for (const key in s) {
+            if (k.includes(key)) {
+              this.open('intent:#Intent;action=' + s[key] + ';end');
+              return `${key} settings, ${t}.`;
+            }
+          }
+        }
+      } catch (_) {}
+      return null;
+    },
+  };
+
+  const Lang = {
+    detect(text) {
+      if (State.settings.lang && State.settings.lang !== 'auto') return State.settings.lang;
+      if (/[\u0900-\u097F]/.test(text)) return 'hi-IN';
+      if (/[\u0600-\u06FF]/.test(text)) return 'ar-SA';
+      if (/[\u4E00-\u9FFF]/.test(text)) return 'zh-CN';
+      if (/[\u0400-\u04FF]/.test(text)) return 'ru-RU';
+      if (/\b(hola|gracias)\b/i.test(text)) return 'es-ES';
+      if (/\b(bonjour|merci)\b/i.test(text)) return 'fr-FR';
+      return 'en-US';
+    },
+    applyRecognition(lang) {
+      if (SpeechRec.recognition && lang) SpeechRec.recognition.lang = lang;
+    },
+  };
+
+  const Navigation = {
+    go(view) {
+      const mob = window.innerWidth <= 900 || document.body.classList.contains('jarvis-android');
+      if (!mob && view === 'home') view = 'assistant';
+      $('viewHome')?.classList.toggle('active', view === 'home');
+      $('viewControls')?.classList.toggle('active', view === 'controls');
+      $('viewAssistant')?.classList.toggle('active', view === 'assistant');
+      document.querySelectorAll('.bottom-nav button').forEach((b) => {
+        b.classList.toggle('active', b.dataset.nav === view);
+      });
+      if (view === 'settings') openSettings();
+      if (view === 'assistant') DOM.textInput?.focus();
+    },
+    goHome() { this.go('home'); },
+    init() {
+      document.querySelectorAll('.bottom-nav button').forEach((btn) => {
+        btn.addEventListener('click', () => this.go(btn.dataset.nav));
+      });
+      document.querySelectorAll('[data-nav]').forEach((el) => {
+        el.addEventListener('click', () => this.go(el.dataset.nav));
+      });
+      document.querySelectorAll('#homeTiles [data-cmd], #viewControls [data-cmd]').forEach((el) => {
+        el.addEventListener('click', () => handleUserInput(el.dataset.cmd));
+      });
+      this.go('home');
+    },
+    updateConvBadge() {
+      const el = $('convBadge');
+      if (!el) return;
+      if (State.conversationActive) {
+        el.innerHTML = '<span class="conv-badge">Listening — no wake word needed</span>';
+      } else el.textContent = 'Say wake word to start';
+    },
+  };
+
+  async function runMobileCommands(m, raw) {
+    const t = CONFIG.ownerTitle;
+    const n = (method, opts) => Native.run(method, opts);
+
+    if (/go home|home screen|home page/.test(m)) { Navigation.goHome(); return `Home screen, ${t}.`; }
+    if (/flashlight on|torch on/.test(m)) return (await n('toggleFlashlight', { on: true })) || `Flashlight on, ${t}.`;
+    if (/flashlight off|torch off/.test(m)) return (await n('toggleFlashlight', { on: false })) || `Flashlight off, ${t}.`;
+    if (/toggle flashlight|flashlight/.test(m)) return (await n('toggleFlashlight', {})) || `Flashlight toggled, ${t}.`;
+    if (/take photo|capture photo|click photo/.test(m)) return (await n('takePhoto')) || (await n('openCamera')) || `Camera, ${t}.`;
+    if (/open camera/.test(m)) return (await n('openCamera')) || `Camera, ${t}.`;
+    if (/flip camera/.test(m)) return `Switch camera in the app, ${t}.`;
+    if (/max volume|volume max/.test(m)) return (await n('setVolume', { level: 100 })) || (await Desktop.run('setVolume', { level: 100 }));
+    if (/mute/.test(m) && !/unmute/.test(m)) return (await n('mute', { mute: true })) || `Muted, ${t}.`;
+    if (/unmute/.test(m)) return (await n('mute', { mute: false })) || `Unmuted, ${t}.`;
+    if (/set volume (\d+)/.test(m)) {
+      const lv = parseInt(m.match(/set volume (\d+)/)[1], 10);
+      return (await n('setVolume', { level: lv })) || (await Desktop.run('setVolume', { level: lv }));
+    }
+    if (/volume up|increase volume/.test(m)) return (await n('adjustVolume', { delta: 15 })) || (await Desktop.run('volumeDelta', { delta: 10 }));
+    if (/volume down/.test(m)) return (await n('adjustVolume', { delta: -15 })) || (await Desktop.run('volumeDelta', { delta: -10 }));
+    if (/volume status/.test(m)) return (await n('getVolume')) || `Volume check needs Android app, ${t}.`;
+    if (/max brightness|brightness max/.test(m)) return (await n('setBrightness', { level: 100 })) || (await Desktop.run('setBrightness', { level: 100 }));
+    if (/min brightness/.test(m)) return (await n('setBrightness', { level: 5 })) || (await Desktop.run('setBrightness', { level: 5 }));
+    if (/auto brightness/.test(m)) return (await n('toggleSetting', { type: 'display' })) || `Display settings, ${t}.`;
+    if (/set brightness (\d+)/.test(m)) {
+      const lv = parseInt(m.match(/set brightness (\d+)/)[1], 10);
+      return (await n('setBrightness', { level: lv })) || (await Desktop.run('setBrightness', { level: lv }));
+    }
+    if (/brightness up/.test(m)) return (await n('adjustBrightness', { delta: 15 })) || (await Desktop.run('brightnessDelta', { delta: 10 }));
+    if (/brightness down/.test(m)) return (await n('adjustBrightness', { delta: -15 })) || (await Desktop.run('brightnessDelta', { delta: -10 }));
+    if (/brightness status/.test(m)) return (await n('getBrightness')) || (await Desktop.run('getBrightness'));
+    if (/silent mode/.test(m)) return (await n('setSoundMode', { mode: 'silent' })) || `Silent mode, ${t}.`;
+    if (/vibrate mode/.test(m)) return (await n('setSoundMode', { mode: 'vibrate' })) || `Vibrate mode, ${t}.`;
+    if (/normal mode/.test(m)) return (await n('setSoundMode', { mode: 'normal' })) || `Normal mode, ${t}.`;
+    if (/battery/.test(m)) return (await n('getBattery')) || `Battery: use Android app, ${t}.`;
+    if (/current location|where am i/.test(m)) {
+      try {
+        const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 12000 }));
+        return `Location ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}, ${t}.`;
+      } catch { return `Enable GPS, ${t}.`; }
+    }
+    if (/navigate to (.+)|directions to (.+)/.test(m)) {
+      const q = m.replace(/navigate to |directions to /, '').trim();
+      return (await n('navigateMaps', { query: q, mode: 'navigate' })) || `Maps: ${q}, ${t}.`;
+    }
+    if (/find nearby (.+)|nearby (.+)/.test(m)) {
+      const q = m.replace(/find nearby |nearby /, '').trim();
+      return (await n('navigateMaps', { query: q + ' near me' })) || `Searching ${q}, ${t}.`;
+    }
+    if (/open maps|google maps/.test(m)) return (await n('openApp', { name: 'maps' })) || `Maps, ${t}.`;
+    if (/open whatsapp|launch whatsapp/.test(m)) return (await n('openApp', { name: 'whatsapp' })) || `WhatsApp, ${t}.`;
+    if (/call (.+)/.test(m) && !/recall/.test(m)) return (await n('call', { phone: m.replace(/call /, '') })) || `Calling, ${t}.`;
+    if (/whatsapp/.test(m)) return (await n('whatsApp', { message: raw })) || `WhatsApp, ${t}.`;
+    if (/send sms|text message/.test(m)) return (await n('sendSms', { phone: '', message: raw })) || `SMS, ${t}.`;
+    if (/wifi|bluetooth|airplane|hotspot|mobile data/.test(m)) {
+      let type = 'wifi';
+      if (/bluetooth/.test(m)) type = 'bluetooth';
+      if (/airplane|flight/.test(m)) type = 'airplane';
+      if (/data/.test(m)) type = 'data';
+      if (/hotspot/.test(m)) type = 'hotspot';
+      return (await n('toggleSetting', { type })) || `Opening ${type} settings, ${t}.`;
+    }
+    if (/lock screen|lock phone/.test(m)) return (await n('lockScreen')) || `Locked, ${t}.`;
+    if (/power menu/.test(m)) return (await n('powerMenu')) || `Power menu, ${t}.`;
+    if (/play (.+) on spotify|spotify/.test(m)) {
+      const q = m.replace(/play | on spotify|spotify|music on spotify/g, '').trim() || 'music';
+      return (await n('playSpotify', { query: q })) || (await n('openApp', { name: 'spotify' }));
+    }
+    if (/open folder|file manager|open files/.test(m)) return (await n('openFolder', {})) || `Files, ${t}.`;
+    if (/launch app (.+)|open app (.+)/.test(m)) {
+      const name = m.replace(/launch app |open app /, '').trim();
+      return (await n('openApp', { name })) || (await Desktop.run('openApp', { name }));
+    }
+    if (/remind me (.+)/.test(m)) {
+      const text = m.replace(/remind me /, '').trim();
+      if (window.Capacitor?.Plugins?.LocalNotifications) {
+        await window.Capacitor.Plugins.LocalNotifications.schedule({
+          notifications: [{ id: Date.now() % 99999, title: 'JARVIS', body: text, schedule: { at: new Date(Date.now() + 300000) } }],
+        });
+        return `Reminder in 5 minutes, ${t}.`;
+      }
+      Storage.addMemory('Reminder: ' + text);
+      return `Reminder saved: ${text}, ${t}.`;
+    }
+    if (/go to sleep|standby|goodbye/.test(m)) {
+      State.conversationActive = false;
+      State.isAwake = false;
+      Navigation.updateConvBadge();
+      return `Standing by, ${t}.`;
+    }
+    return null;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // COMMAND PARSER — Natural language → actions (browser + desktop)
+  // ─────────────────────────────────────────────────────────────────────────
+  const Commands = {
+    async execute(raw) {
+      const msg = raw.trim();
+      const m = msg.toLowerCase();
+
+      const mobileReply = await runMobileCommands(m, raw);
+      if (mobileReply) return mobileReply;
+
+      // Time / date
+      if (/what time|current time|tell me the time/.test(m)) {
+        const now = new Date();
+        return `The time is ${now.toLocaleTimeString()}, ${CONFIG.ownerTitle}.`;
+      }
+      if (/what date|today's date|what day/.test(m)) {
+        return `Today is ${new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}, ${CONFIG.ownerTitle}.`;
+      }
+
+      // Weather
+      if (/weather|forecast|temperature outside/.test(m)) {
+        return await Weather.fetch();
+      }
+
+      // Open website / search
+      if (/open (.+) in chrome|launch (.+)|go to (.+)/.test(m)) {
+        const url = this.extractUrl(m);
+        window.open(url, '_blank');
+        return `Opening ${url}, ${CONFIG.ownerTitle}.`;
+      }
+      if (/search (.+) on google|google search (.+)|search for (.+)/.test(m)) {
+        const q = m.replace(/search (.+) on google|google search |search for /, '').trim();
+        const url = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+        window.open(url, '_blank');
+        return `Searching Google for ${q}, ${CONFIG.ownerTitle}.`;
+      }
+
+      // YouTube
+      if (/open youtube|play (.+) on youtube|youtube (.+)/.test(m)) {
+        const q = m.replace(/open youtube|play | on youtube|youtube /g, '').trim();
+        const url = q.length > 2
+          ? `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`
+          : 'https://www.youtube.com';
+        window.open(url, '_blank');
+        return q.length > 2 ? `Searching YouTube for ${q}, ${CONFIG.ownerTitle}.` : `YouTube opened, ${CONFIG.ownerTitle}.`;
+      }
+
+      // Music (demo — royalty-free stream placeholder)
+      if (/play music|play some music|start music/.test(m)) {
+        Device.playMusic();
+        return `Playing ambient stream, ${CONFIG.ownerTitle}. Say pause music to stop.`;
+      }
+      if (/pause music|stop music|pause media|resume music|resume media/.test(m)) {
+        if (/resume/.test(m)) {
+          Device.resumeMusic();
+          return `Resuming playback, ${CONFIG.ownerTitle}.`;
+        }
+        Device.pauseMusic();
+        return `Playback paused, ${CONFIG.ownerTitle}.`;
+      }
+
+      // System volume (Electron) or voice volume (browser)
+      if (/volume up|increase volume/.test(m)) {
+        const desktop = await Desktop.run('volumeDelta', { delta: 10 });
+        if (desktop) return desktop;
+        State.synthVolume = Math.min(1, State.synthVolume + 0.1);
+        DOM.demoMusic.volume = State.synthVolume;
+        return `Voice volume increased to ${Math.round(State.synthVolume * 100)} percent, ${CONFIG.ownerTitle}. For system volume, run the Electron desktop app.`;
+      }
+      if (/volume down|decrease volume/.test(m)) {
+        const desktop = await Desktop.run('volumeDelta', { delta: -10 });
+        if (desktop) return desktop;
+        State.synthVolume = Math.max(0.1, State.synthVolume - 0.1);
+        DOM.demoMusic.volume = State.synthVolume;
+        return `Voice volume decreased, ${CONFIG.ownerTitle}.`;
+      }
+      if (/set volume (\d+)/.test(m)) {
+        const level = parseInt(m.match(/set volume (\d+)/)[1], 10);
+        const desktop = await Desktop.run('setVolume', { level });
+        if (desktop) return desktop;
+      }
+
+      // Brightness — Electron / Python desktop
+      if (/brightness up|increase brightness/.test(m)) {
+        const desktop = await Desktop.run('brightnessDelta', { delta: 10 });
+        if (desktop) return desktop;
+      }
+      if (/brightness down|decrease brightness/.test(m)) {
+        const desktop = await Desktop.run('brightnessDelta', { delta: -10 });
+        if (desktop) return desktop;
+      }
+      if (/set brightness (\d+)|brightness (\d+)/.test(m)) {
+        const match = m.match(/set brightness (\d+)|brightness (\d+)/);
+        const level = parseInt(match[1] || match[2], 10);
+        const desktop = await Desktop.run('setBrightness', { level });
+        if (desktop) return desktop;
+      }
+      if (/brightness|screen brightness/.test(m)) {
+        const desktop = await Desktop.run('getBrightness');
+        if (desktop) return desktop;
+        return `${CONFIG.ownerTitle}, brightness needs the desktop app. Run: cd desktop && npm install && npm start`;
+      }
+
+      // Notifications
+      if (/read notifications|notifications|any notifications/.test(m)) {
+        return Notifications.readAll();
+      }
+
+      // Open apps (desktop) — e.g. "open notepad", "launch chrome"
+      if (/^open app (.+)|^launch app (.+)|^launch (.+)|^open (notepad|calculator|chrome|edge|vscode|explorer|paint|spotify|discord|cmd|terminal)/.test(m)) {
+        let name = m.replace(/^open app |^launch app |^launch |^open /, '').trim();
+        if (name && /\.(com|org|net|io|in)\b/i.test(name)) {
+          const url = /^https?:\/\//i.test(name) ? name : `https://${name}`;
+          window.open(url, '_blank');
+          return `Opening ${url}, ${CONFIG.ownerTitle}.`;
+        }
+        if (name && !/^https?:/i.test(name)) {
+          const desktop = await Desktop.run('openApp', { name });
+          if (desktop) return desktop;
+        }
+      }
+      if (/open folder (.+)|open file (.+)/.test(m)) {
+        const pathMatch = m.match(/open folder (.+)|open file (.+)/);
+        const p = (pathMatch[1] || pathMatch[2] || '').trim();
+        const desktop = await Desktop.run(/open folder/.test(m) ? 'openFolder' : 'openFile', { path: p });
+        if (desktop) return desktop;
+      }
+      if (/open app|open file|open folder|launch app/.test(m)) {
+        return `${CONFIG.ownerTitle}, run the Electron desktop app for local apps. Say "open notepad" or see desktop/DESKTOP-GUIDE.md.`;
+      }
+
+      // Memory
+      if (/remember (.+)|don't forget (.+)/.test(m)) {
+        const mem = m.replace(/remember |don't forget /, '');
+        Storage.addMemory(mem);
+        UI.refreshMemory();
+        return `Stored in memory, ${CONFIG.ownerTitle}: ${mem}.`;
+      }
+
+      // Help
+      if (/^help$|what can you do|commands/.test(m)) {
+        const desk = Desktop.isElectron() ? ' Desktop mode: apps, brightness, system volume active.' : ' For apps and brightness run Electron: desktop folder, npm start.';
+        return `I can tell time and weather, search Google, open YouTube, play music, code assistance, gaming tips, and chat.${desk} Say "${State.settings.wakeWord}" then your command, ${CONFIG.ownerTitle}.`;
+      }
+
+      return null; // No local command — pass to AI
+    },
+
+    extractUrl(m) {
+      const match = m.match(/open (.+)|launch (.+)|go to (.+)/);
+      let site = (match?.[1] || match?.[2] || match?.[3] || 'google.com').trim();
+      if (!/^https?:\/\//i.test(site)) site = 'https://' + site;
+      return site;
+    },
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // WEATHER API — OpenWeatherMap placeholder
+  // ─────────────────────────────────────────────────────────────────────────
+  const Weather = {
+    async fetch() {
+      const key = State.settings.weatherApiKey;
+      const city = State.settings.city || CONFIG.defaultCity;
+      if (!key || !navigator.onLine) {
+        return `${CONFIG.ownerTitle}, add an OpenWeatherMap API key in Settings for live forecasts. Visit openweathermap.org for a free key.`;
+      }
+      try {
+        const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${key}&units=metric`;
+        const res = await fetch(url);
+        const d = await res.json();
+        if (d.cod !== 200) throw new Error(d.message);
+        return `Weather in ${d.name}: ${d.weather[0].description}, ${Math.round(d.main.temp)}°C, humidity ${d.main.humidity} percent, ${CONFIG.ownerTitle}.`;
+      } catch {
+        return `Weather data unavailable for ${city}, ${CONFIG.ownerTitle}. Check your API key.`;
+      }
+    },
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // DEVICE — Browser-safe media + notification hooks
+  // ─────────────────────────────────────────────────────────────────────────
+  const Device = {
+    playMusic() {
+      // Royalty-free demo stream (user can replace URL)
+      DOM.demoMusic.src = DOM.demoMusic.src || 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3';
+      DOM.demoMusic.volume = State.synthVolume;
+      DOM.demoMusic.play().catch(() => UI.toast('Click page first to allow audio', 'error'));
+      State.mediaPlaying = true;
+    },
+    pauseMusic() {
+      DOM.demoMusic.pause();
+      State.mediaPlaying = false;
+    },
+    resumeMusic() {
+      DOM.demoMusic.play();
+      State.mediaPlaying = true;
+    },
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // NOTIFICATIONS — Web Notification API + in-app center
+  // ─────────────────────────────────────────────────────────────────────────
+  const Notifications = {
+    async requestPermission() {
+      if ('Notification' in window && Notification.permission === 'default') {
+        await Notification.requestPermission();
+      }
+    },
+
+    push(title, body) {
+      UI.addNotification(title, body);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, { body, icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="%2300d4ff"/></svg>' });
+      }
+    },
+
+    readAll() {
+      const items = DOM.notifList.querySelectorAll('.notif-item');
+      if (!items.length) return `No notifications in the center, ${CONFIG.ownerTitle}.`;
+      const last = items[0];
+      const text = last.textContent.replace(/\s+/g, ' ').trim();
+      return `Latest notification, ${CONFIG.ownerTitle}: ${text}`;
+    },
+
+    simulate() {
+      this.push('System', 'JARVIS online — all systems nominal');
+    },
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // MAIN HANDLER — Process user input (voice or text)
+  // ─────────────────────────────────────────────────────────────────────────
+  async function handleUserInput(input) {
+    if (!input?.trim() || State.isProcessing) return;
+
+    speechSynthesis.cancel();
+    State.isProcessing = true;
+    SFX.play('send');
+    Storage.addHistory(input);
+    UI.refreshHistory();
+    UI.setStateLabel('Processing...');
+
+    $('btnSend').disabled = true;
+
+    try {
+      let reply = await Commands.execute(input);
+
+      if (reply === null) {
+        Storage.addChat('user', input);
+        reply = await AI.chat(input);
+        Storage.addChat('assistant', reply);
+      }
+
+      // Personalize memory for important interactions
+      if (input.length > 20) Storage.addMemory(`User asked: ${input.slice(0, 80)}`);
+      UI.refreshMemory();
+
+      await UI.typeText(reply);
+      await SpeechOut.speak(reply);
+
+    } catch (err) {
+      console.error(err);
+      const errMsg = `Apologies ${CONFIG.ownerTitle}, an error occurred. ${err.message || 'Please try again.'}`;
+      await UI.typeText(errMsg);
+      await SpeechOut.speak(errMsg);
+      UI.toast('Error processing request', 'error');
+    } finally {
+      State.isProcessing = false;
+      $('btnSend').disabled = false;
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // SETTINGS UI
+  // ─────────────────────────────────────────────────────────────────────────
+  function populateVoices() {
+    const sel = $('setVoice');
+    const voices = speechSynthesis.getVoices();
+    sel.innerHTML = voices
+      .map(v => `<option value="${v.voiceURI}">${v.name} (${v.lang})</option>`)
+      .join('');
+    if (State.settings.voiceURI) sel.value = State.settings.voiceURI;
+  }
+
+  function openSettings() {
+    const s = State.settings;
+    $('setAiName').value = s.aiName;
+    $('setOwner').value = s.ownerName;
+    $('setWakeWord').value = s.wakeWord;
+    $('setTheme').value = s.theme;
+    $('setSfx').checked = s.sfx;
+    $('setContinuous').checked = s.continuousListen;
+    $('setAutoStart').checked = s.autoStart;
+    $('setGeminiKey').value = s.geminiApiKey || '';
+    $('setWeatherKey').value = s.weatherApiKey || '';
+    $('setSpotifyId').value = s.spotifyClientId || '';
+    if ($('setLang')) $('setLang').value = s.lang || 'auto';
+    $('setCity').value = s.city;
+    populateVoices();
+    DOM.settingsModal.classList.add('active');
+  }
+
+  function saveSettings() {
+    State.settings = {
+      aiName: $('setAiName').value.trim() || CONFIG.defaultAiName,
+      ownerName: $('setOwner').value.trim() || CONFIG.defaultOwner,
+      wakeWord: $('setWakeWord').value.trim().toLowerCase() || CONFIG.defaultWakeWord,
+      theme: $('setTheme').value,
+      voiceURI: $('setVoice').value,
+      sfx: $('setSfx').checked,
+      continuousListen: $('setContinuous').checked,
+      autoStart: $('setAutoStart').checked,
+      geminiApiKey: $('setGeminiKey').value.trim(),
+      weatherApiKey: $('setWeatherKey').value.trim(),
+      spotifyClientId: $('setSpotifyId').value.trim(),
+      aiProvider: 'gemini',
+      lang: $('setLang')?.value || 'auto',
+      city: $('setCity').value.trim() || CONFIG.defaultCity,
+    };
+    Storage.saveSettings(State.settings);
+    UI.applySettings();
+    DOM.settingsModal.classList.remove('active');
+    UI.toast('Settings saved', 'success');
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // CLOCK — Footer + periodic updates
+  // ─────────────────────────────────────────────────────────────────────────
+  function updateClock() {
+    DOM.footerClock.textContent = new Date().toLocaleTimeString();
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // EVENT BINDINGS
+  // ─────────────────────────────────────────────────────────────────────────
+  function bindEvents() {
+    $('btnSend').addEventListener('click', () => {
+      const v = DOM.textInput.value.trim();
+      if (v) { handleUserInput(v); DOM.textInput.value = ''; }
+    });
+
+    DOM.textInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') $('btnSend').click();
+    });
+
+    $('btnToggleListen').addEventListener('click', () => {
+      if (State.isListening) SpeechRec.stop();
+      else SpeechRec.start();
+    });
+
+    $('btnSettings').addEventListener('click', openSettings);
+    $('btnCloseSettings').addEventListener('click', () => DOM.settingsModal.classList.remove('active'));
+    $('btnSaveSettings').addEventListener('click', saveSettings);
+    $('btnClearMemory').addEventListener('click', () => {
+      Storage.clearMemory();
+      UI.refreshMemory();
+      UI.toast('Memory cleared', 'success');
+    });
+
+    $('btnNotif').addEventListener('click', () => {
+      document.getElementById('rightPanel').classList.toggle('mobile-open');
+    });
+
+    $('btnMenu').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('mobile-open');
+    });
+
+    document.querySelectorAll('.quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => handleUserInput(btn.dataset.cmd));
+    });
+
+    window.addEventListener('online', UI.updateNetwork);
+    window.addEventListener('offline', UI.updateNetwork);
+
+    window.addEventListener('resize', () => Visuals.init());
+
+    speechSynthesis.onvoiceschanged = populateVoices;
+  }
+
+  // Sync API keys from CONFIG into saved settings (so keys in code apply on load)
+  function syncKeysFromConfig() {
+    const s = Storage.getSettings();
+    ['geminiApiKey', 'weatherApiKey', 'spotifyClientId'].forEach((k) => {
+      if (CONFIG[k]) s[k] = CONFIG[k];
+    });
+    if (CONFIG.aiProvider) s.aiProvider = CONFIG.aiProvider;
+    Storage.saveSettings(s);
+    return s;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // BOOT — Initialize all systems
+  // ─────────────────────────────────────────────────────────────────────────
+  async function boot() {
+    State.settings = syncKeysFromConfig();
+    await Native.init();
+    UI.applySettings();
+    UI.refreshHistory();
+    UI.refreshMemory();
+    UI.updateNetwork();
+    bindEvents();
+    Navigation.init();
+    Visuals.init();
+    Visuals.idleParticles();
+
+    SpeechRec.init();
+    await initMicrophone();
+    await Notifications.requestPermission();
+    Notifications.simulate();
+
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Auto-start listening if enabled
+    if (State.settings.autoStart !== false) {
+      setTimeout(() => SpeechRec.start(), 800);
+    }
+
+    // Desktop mode indicator
+    if (Desktop.isElectron()) {
+      const ping = await Desktop.invoke('ping');
+      if (ping?.ok) UI.toast('Desktop control active', 'success');
+    }
+
+    // Boot → home screen + greeting
+    setTimeout(async () => {
+      DOM.bootLoader.classList.add('hidden');
+      Navigation.goHome();
+      const desk = Desktop.isElectron() ? ' Desktop online.' : '';
+      const mob = Native.isAndroid ? ' Android controls ready.' : '';
+      const greeting = `Good ${getDayPart()}, ${CONFIG.ownerTitle}. ${State.settings.aiName} is online.${desk}${mob}`;
+      await UI.typeText(greeting);
+      await SpeechOut.speak(greeting);
+    }, 1200);
+  }
+
+  function getDayPart() {
+    const h = new Date().getHours();
+    if (h < 12) return 'morning';
+    if (h < 17) return 'afternoon';
+    return 'evening';
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // 24/7 BACKGROUND NOTE (Service Worker registration attempt)
+  // Browsers cannot keep mic active when tab closed — see README for Electron.
+  // ─────────────────────────────────────────────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    // Placeholder: create sw.js separately for PWA; single-file uses localStorage persistence
+    console.info('JARVIS: For 24/7 background, deploy as PWA + Electron. See README.');
+  }
+
+  // Start application
+  boot();
+  </script>
+</body>
+</html>

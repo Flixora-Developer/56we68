@@ -1,0 +1,4 @@
+# Never commit API keys — if you edit index.html CONFIG, keep repo private
+.env
+.env.local
+*.pem
